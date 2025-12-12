@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Recipe Finder</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #ff7e5f;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .search-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        #searchInput {
+            flex: 1;
+            min-width: 250px;
+            max-width: 500px;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 50px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #ff7e5f;
+        }
+
+        #searchBtn, #randomBtn {
+            padding: 15px 25px;
+            background: linear-gradient(to right, #ff7e5f, #feb47b);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #searchBtn:hover, #randomBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(255, 126, 95, 0.4);
+        }
+
+        #randomBtn {
+            background: linear-gradient(to right, #36d1dc, #5b86e5);
+        }
+
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .filter {
+            padding: 10px 20px;
+            background-color: white;
+            border-radius: 30px;
+            border: 1px solid #ddd;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter.active {
+            background-color: #ff7e5f;
+            color: white;
+            border-color: #ff7e5f;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2rem;
+            color: #666;
+            display: none;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #ff7e5f;
+        }
+
+        .recipes-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .recipe-card {
+            background-color: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .recipe-img {
+            height: 200px;
+            width: 100%;
+            object-fit: cover;
+        }
+
+        .recipe-content {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .recipe-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .recipe-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .recipe-info span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .recipe-ingredients {
+            margin-bottom: 15px;
+            flex-grow: 1;
+        }
+
+        .recipe-ingredients h4 {
+            margin-bottom: 8px;
+            color: #ff7e5f;
+            font-size: 1rem;
+        }
+
+        .ingredient-list {
+            list-style-type: none;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .ingredient-list li {
+            margin-bottom: 5px;
+            padding-left: 15px;
+            position: relative;
+        }
+
+        .ingredient-list li:before {
+            content: "•";
+            color: #ff7e5f;
+            position: absolute;
+            left: 0;
+        }
+
+        .view-recipe-btn {
+            display: block;
+            text-align: center;
+            padding: 12px;
+            background: linear-gradient(to right, #ff7e5f, #feb47b);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+
+        .view-recipe-btn:hover {
+            background: linear-gradient(to right, #feb47b, #ff7e5f);
+            transform: translateY(-2px);
+        }
+
+        .nutrition-badge {
+            display: inline-block;
+            background-color: #f0f7ff;
+            color: #5b86e5;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .recipe-details-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: white;
+            max-width: 800px;
+            margin: 30px auto;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .modal-title {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .modal-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-info-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #666;
+        }
+
+        .modal-section {
+            margin-bottom: 25px;
+        }
+
+        .modal-section h3 {
+            color: #ff7e5f;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .steps-list {
+            list-style-type: decimal;
+            padding-left: 20px;
+        }
+
+        .steps-list li {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .nutrition-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .nutrition-item {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .nutrition-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ff7e5f;
+            margin-bottom: 5px;
+        }
+
+        .nutrition-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 50px 20px;
+            grid-column: 1 / -1;
+        }
+
+        .no-results i {
+            font-size: 4rem;
+            color: #ddd;
+            margin-bottom: 20px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .recipes-container {
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+                gap: 20px;
+            }
+            
+            .modal-content {
+                margin: 10px auto;
+            }
+            
+            .modal-body {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .search-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            #searchInput {
+                width: 100%;
+                max-width: 100%;
+            }
+            
+            #searchBtn, #randomBtn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .recipes-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-container {
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-utensils"></i> Food Recipe Finder</h1>
+            <p class="subtitle">Discover delicious recipes with detailed ingredients, step-by-step instructions, and nutrition information</p>
+            
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Search for recipes (e.g., pasta, chicken, vegetarian, dessert...)">
+                <button id="searchBtn"><i class="fas fa-search"></i> Search Recipes</button>
+                <button id="randomBtn"><i class="fas fa-random"></i> Random Recipe</button>
+            </div>
+            
+            <div class="filter-container">
+                <div class="filter active" data-filter="all">All</div>
+                <div class="filter" data-filter="vegetarian">Vegetarian</div>
+                <div class="filter" data-filter="vegan">Vegan</div>
+                <div class="filter" data-filter="low-carb">Low Carb</div>
+                <div class="filter" data-filter="high-protein">High Protein</div>
+                <div class="filter" data-filter="dessert">Dessert</div>
+            </div>
+        </header>
+
+        <div class="loading" id="loading">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Searching for delicious recipes...</p>
+        </div>
+
+        <div class="recipes-container" id="recipesContainer">
+            <!-- Recipe cards will be inserted here -->
+        </div>
+
+        <div class="recipe-details-modal" id="recipeModal">
+            <div class="modal-content">
+                <button class="close-modal" id="closeModal">&times;</button>
+                <div class="modal-body" id="modalBody">
+                    <!-- Recipe details will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Recipe Finder &copy; 2023 | Powered by Edamam API | Made with <i class="fas fa-heart" style="color:#ff7e5f"></i></p>
+        </footer>
+    </div>
+
+    <script>
+        // API configuration
+        const APP_ID = "YOUR_APP_ID_HERE"; // Replace with your Edamam App ID
+        const APP_KEY = "YOUR_APP_KEY_HERE"; // Replace with your Edamam App Key
+        const API_URL = `https://api.edamam.com/search?app_id=${APP_ID}&app_key=${APP_KEY}`;
+        
+        // For demo purposes, we'll use mock data if API keys are not provided
+        const USE_MOCK_DATA = !APP_ID.includes("YOUR_APP_ID");
+        
+        // DOM elements
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const randomBtn = document.getElementById('randomBtn');
+        const recipesContainer = document.getElementById('recipesContainer');
+        const recipeModal = document.getElementById('recipeModal');
+        const modalBody = document.getElementById('modalBody');
+        const closeModal = document.getElementById('closeModal');
+        const loading = document.getElementById('loading');
+        const filters = document.querySelectorAll('.filter');
+        
+        // Current filter
+        let currentFilter = 'all';
+        
+        // Mock data for demonstration
+        const mockRecipes = [
+            {
+                recipe: {
+                    label: "Creamy Garlic Pasta",
+                    image: "https://images.unsplash.com/photo-1563379926898-05f4575a45d8?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                    url: "https://www.example.com/creamy-garlic-pasta",
+                    yield: 4,
+                    totalTime: 30,
+                    calories: 450,
+                    ingredients: [
+                        {text: "12 oz pasta"},
+                        {text: "4 cloves garlic, minced"},
+                        {text: "1 cup heavy cream"},
+                        {text: "1/2 cup grated parmesan cheese"},
+                        {text: "2 tbsp butter"},
+                        {text: "Salt and pepper to taste"}
+                    ],
+                    healthLabels: ["Vegetarian", "Peanut-Free", "Tree-Nut-Free"],
+                    totalNutrients: {
+                        ENERC_KCAL: {label: "Calories", quantity: 450, unit: "kcal"},
+                        PROCNT: {label: "Protein", quantity: 15, unit: "g"},
+                        FAT: {label: "Fat", quantity: 22, unit: "g"},
+                        CHOCDF: {label: "Carbs", quantity: 48, unit: "g"}
+                    }
+                }
+            },
+            {
+                recipe: {
+                    label: "Vegan Buddha Bowl",
+                    image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                    url: "https://www.example.com/vegan-buddha-bowl",
+                    yield: 2,
+                    totalTime: 25,
+                    calories: 380,
+                    ingredients: [
+                        {text: "1 cup quinoa, cooked"},
+                        {text: "1 avocado, sliced"},
+                        {text: "1 cup chickpeas, roasted"},
+                        {text: "2 cups mixed greens"},
+                        {text: "1/2 cup hummus"},
+                        {text: "1/4 cup pumpkin seeds"}
+                    ],
+                    healthLabels: ["Vegan", "Vegetarian", "Gluten-Free", "Dairy-Free"],
+                    totalNutrients: {
+                        ENERC_KCAL: {label: "Calories", quantity: 380, unit: "kcal"},
+                        PROCNT: {label: "Protein", quantity: 18, unit: "g"},
+                        FAT: {label: "Fat", quantity: 22, unit: "g"},
+                        CHOCDF: {label: "Carbs", quantity: 32, unit: "g"}
+                    }
+                }
+            },
+            {
+                recipe: {
+                    label: "Chicken Stir Fry",
+                    image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                    url: "https://www.example.com/chicken-stir-fry",
+                    yield: 3,
+                    totalTime: 35,
+                    calories: 320,
+                    ingredients: [
+                        {text: "1 lb chicken breast, cubed"},
+                        {text: "2 bell peppers, sliced"},
+                        {text: "1 onion, sliced"},
+                        {text: "2 carrots, julienned"},
+                        {text: "3 tbsp soy sauce"},
+                        {text: "1 tbsp ginger, minced"},
+                        {text: "2 cloves garlic, minced"}
+                    ],
+                    healthLabels: ["High-Protein", "Dairy-Free", "Egg-Free"],
+                    totalNutrients: {
+                        ENERC_KCAL: {label: "Calories", quantity: 320, unit: "kcal"},
+                        PROCNT: {label: "Protein", quantity: 28, unit: "g"},
+                        FAT: {label: "Fat", quantity: 8, unit: "g"},
+                        CHOCDF: {label: "Carbs", quantity: 24, unit: "g"}
+                    }
+                }
+            },
+            {
+                recipe: {
+                    label: "Chocolate Avocado Mousse",
+                    image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                    url: "https://www.example.com/chocolate-avocado-mousse",
+                    yield: 4,
+                    totalTime: 15,
+                    calories: 210,
+                    ingredients: [
+                        {text: "2 ripe avocados"},
+                        {text: "1/4 cup cocoa powder"},
+                        {text: "1/4 cup maple syrup"},
+                        {text: "1/4 cup almond milk"},
+                        {text: "1 tsp vanilla extract"},
+                        {text: "Pinch of salt"}
+                    ],
+                    healthLabels: ["Vegan", "Vegetarian", "Gluten-Free", "Dairy-Free"],
+                    totalNutrients: {
+                        ENERC_KCAL: {label: "Calories", quantity: 210, unit: "kcal"},
+                        PROCNT: {label: "Protein", quantity: 3, unit: "g"},
+                        FAT: {label: "Fat", quantity: 16, unit: "g"},
+                        CHOCDF: {label: "Carbs", quantity: 18, unit: "g"}
+                    }
+                }
+            }
+        ];
+
+        // Event Listeners
+        searchBtn.addEventListener('click', () => {
+            const query = searchInput.value.trim();
+            if (query) {
+                searchRecipes(query);
+            } else {
+                searchRecipes('pasta');
+            }
+        });
+
+        randomBtn.addEventListener('click', () => {
+            const randomQueries = ['pasta', 'salad', 'chicken', 'dessert', 'soup', 'vegetarian', 'smoothie'];
+            const randomQuery = randomQueries[Math.floor(Math.random() * randomQueries.length)];
+            searchInput.value = randomQuery;
+            searchRecipes(randomQuery);
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchBtn.click();
+            }
+        });
+
+        filters.forEach(filter => {
+            filter.addEventListener('click', () => {
+                filters.forEach(f => f.classList.remove('active'));
+                filter.classList.add('active');
+                currentFilter = filter.getAttribute('data-filter');
+                applyFilter();
+            });
+        });
+
+        closeModal.addEventListener('click', () => {
+            recipeModal.style.display = 'none';
+        });
+
+        // Close modal when clicking outside
+        window.addEventListener('click', (e) => {
+            if (e.target === recipeModal) {
+                recipeModal.style.display = 'none';
+            }
+        });
+
+        // Initial load
+        document.addEventListener('DOMContentLoaded', () => {
+            searchRecipes('pasta');
+        });
+
+        // Search recipes function
+        async function searchRecipes(query) {
+            loading.style.display = 'block';
+            recipesContainer.innerHTML = '';
+            
+            try {
+                let recipes;
+                
+                if (USE_MOCK_DATA) {
+                    // Use actual API
+                    const response = await fetch(`${API_URL}&q=${query}&to=12`);
+                    const data = await response.json();
+                    recipes = data.hits;
+                } else {
+                    // Use mock data for demo
+                    await new Promise(resolve => setTimeout(resolve, 800)); // Simulate API delay
+                    recipes = mockRecipes;
+                }
+                
+                displayRecipes(recipes);
+            } catch (error) {
+                console.error('Error fetching recipes:', error);
+                // Fallback to mock data in case of error
+                displayRecipes(mockRecipes);
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // Display recipes function
+        function displayRecipes(recipes) {
+            recipesContainer.innerHTML = '';
+            
+            if (!recipes || recipes.length === 0) {
+                recipesContainer.innerHTML = `
+                    <div class="no-results">
+                        <i class="fas fa-search"></i>
+                        <h3>No recipes found</h3>
+                        <p>Try searching for something else like "pasta", "salad", or "chicken"</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Filter recipes based on selected filter
+            let filteredRecipes = recipes;
+            if (currentFilter !== 'all') {
+                filteredRecipes = recipes.filter(recipe => {
+                    const healthLabels = recipe.recipe.healthLabels.map(label => label.toLowerCase());
+                    if (currentFilter === 'vegetarian') return healthLabels.includes('vegetarian');
+                    if (currentFilter === 'vegan') return healthLabels.includes('vegan');
+                    if (currentFilter === 'low-carb') return recipe.recipe.totalNutrients.CHOCDF?.quantity < 30;
+                    if (currentFilter === 'high-protein') return recipe.recipe.totalNutrients.PROCNT?.quantity > 20;
+                    if (currentFilter === 'dessert') return recipe.recipe.label.toLowerCase().includes('cake') || 
+                        recipe.recipe.label.toLowerCase().includes('chocolate') || 
+                        recipe.recipe.label.toLowerCase().includes('dessert');
+                    return true;
+                });
+            }
+            
+            filteredRecipes.forEach(recipeData => {
+                const recipe = recipeData.recipe;
+                const calories = Math.round(recipe.calories / recipe.yield);
+                const protein = recipe.totalNutrients.PROCNT ? Math.round(recipe.totalNutrients.PROCNT.quantity / recipe.yield) : 0;
+                
+                const recipeCard = document.createElement('div');
+                recipeCard.className = 'recipe-card';
+                recipeCard.innerHTML = `
+                    <img src="${recipe.image}" alt="${recipe.label}" class="recipe-img">
+                    <div class="recipe-content">
+                        <h3 class="recipe-title">${recipe.label}</h3>
+                        <div class="recipe-info">
+                            <span><i class="fas fa-clock"></i> ${recipe.totalTime || 30} min</span>
+                            <span><i class="fas fa-user-friends"></i> ${recipe.yield} serving${recipe.yield > 1 ? 's' : ''}</span>
+                            <span><i class="fas fa-fire"></i> ${calories} kcal</span>
+                        </div>
+                        <div class="recipe-ingredients">
+                            <h4>Key Ingredients</h4>
+                            <ul class="ingredient-list">
+                                ${recipe.ingredients.slice(0, 4).map(ing => `<li>${ing.text}</li>`).join('')}
+                                ${recipe.ingredients.length > 4 ? '<li>...</li>' : ''}
+                            </ul>
+                        </div>
+                        <div class="nutrition-badge">
+                            <i class="fas fa-apple-alt"></i> ${protein}g protein
+                        </div>
+                        <button class="view-recipe-btn" data-recipe='${JSON.stringify(recipe).replace(/'/g, "&#39;")}'>
+                            View Full Recipe <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+                
+                recipesContainer.appendChild(recipeCard);
+            });
+            
+            // Add event listeners to the new recipe buttons
+            document.querySelectorAll('.view-recipe-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const recipeData = JSON.parse(e.target.getAttribute('data-recipe') || e.target.parentElement.getAttribute('data-recipe'));
+                    showRecipeDetails(recipeData);
+                });
+            });
+        }
+
+        // Apply filter function
+        function applyFilter() {
+            const recipeCards = document.querySelectorAll('.recipe-card');
+            
+            if (currentFilter === 'all') {
+                recipeCards.forEach(card => card.style.display = 'flex');
+                return;
+            }
+            
+            // For a real implementation, we would re-filter from the original data
+            // For this demo, we'll just trigger a new search with the current query
+            const query = searchInput.value.trim() || 'pasta';
+            searchRecipes(query);
+        }
+
+        // Show recipe details function
+        function showRecipeDetails(recipe) {
+            const calories = Math.round(recipe.calories / recipe.yield);
+            const protein = recipe.totalNutrients.PROCNT ? Math.round(recipe.totalNutrients.PROCNT.quantity / recipe.yield) : 'N/A';
+            const fat = recipe.totalNutrients.FAT ? Math.round(recipe.totalNutrients.FAT.quantity / recipe.yield) : 'N/A';
+            const carbs = recipe.totalNutrients.CHOCDF ? Math.round(recipe.totalNutrients.CHOCDF.quantity / recipe.yield) : 'N/A';
+            
+            // Generate steps from ingredients (in a real app, this would come from the API)
+            const steps = [
+                "Gather all ingredients and prepare them as listed.",
+                "Follow the cooking instructions specific to this recipe.",
+                "Cook for the recommended time and temperature.",
+                "Taste and adjust seasoning as needed.",
+                "Serve immediately and enjoy your meal!"
+            ];
+            
+            modalBody.innerHTML = `
+                <h2 class="modal-title">${recipe.label}</h2>
+                <div class="modal-info">
+                    <div class="modal-info-item"><i class="fas fa-clock"></i> <strong>Prep time:</strong> ${recipe.totalTime || 30} minutes</div>
+                    <div class="modal-info-item"><i class="fas fa-user-friends"></i> <strong>Servings:</strong> ${recipe.yield}</div>
+                    <div class="modal-info-item"><i class="fas fa-fire"></i> <strong>Calories per serving:</strong> ${calories} kcal</div>
+                </div>
+                
+                <div class="modal-section">
+                    <h3><i class="fas fa-list-ul"></i> Ingredients</h3>
+                    <ul class="ingredient-list">
+                        ${recipe.ingredients.map(ing => `<li>${ing.text}</li>`).join('')}
+                    </ul>
+                </div>
+                
+                <div class="modal-section">
+                    <h3><i class="fas fa-list-ol"></i> Instructions</h3>
+                    <ol class="steps-list">
+                        ${steps.map((step, index) => `<li>${step}</li>`).join('')}
+                    </ol>
+                    <p><strong>Full instructions:</strong> <a href="${recipe.url}" target="_blank">View original recipe</a></p>
+                </div>
+                
+                <div class="modal-section">
+                    <h3><i class="fas fa-chart-bar"></i> Nutrition Facts (per serving)</h3>
+                    <div class="nutrition-grid">
+                        <div class="nutrition-item">
+                            <div class="nutrition-value">${calories}</div>
+                            <div class="nutrition-label">Calories</div>
+                        </div>
+                        <div class="nutrition-item">
+                            <div class="nutrition-value">${protein}</div>
+                            <div class="nutrition-label">Protein (g)</div>
+                        </div>
+                        <div class="nutrition-item">
+                            <div class="nutrition-value">${carbs}</div>
+                            <div class="nutrition-label">Carbs (g)</div>
+                        </div>
+                        <div class="nutrition-item">
+                            <div class="nutrition-value">${fat}</div>
+                            <div class="nutrition-label">Fat (g)</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-section">
+                    <h3><i class="fas fa-tags"></i> Dietary Information</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        ${recipe.healthLabels.slice(0, 6).map(label => `<span class="nutrition-badge">${label}</span>`).join('')}
+                    </div>
+                </div>
+                
+                <a href="${recipe.url}" target="_blank" class="view-recipe-btn" style="margin-top: 20px;">
+                    <i class="fas fa-external-link-alt"></i> View Original Recipe
+                </a>
+            `;
+            
+            recipeModal.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
